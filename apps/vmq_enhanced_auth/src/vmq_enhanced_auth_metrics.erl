@@ -228,6 +228,24 @@ metrics_defs() ->
             {?REGISTER_AUTH_ERROR, ?USERNAME_RID_MISMATCH},
             ?REGISTER_AUTH_ERROR,
             <<"The number of times the auth_on_register hook returned error due to username_rid_mismatch.">>
+        ),
+        m(
+            counter,
+            [
+                {reason, atom_to_list(?INVALID_CLIENT_ID_FORMAT)}
+            ],
+            {?REGISTER_AUTH_ERROR, ?INVALID_CLIENT_ID_FORMAT},
+            ?REGISTER_AUTH_ERROR,
+            <<"The number of times the auth_on_register hook observed an invalid_client_id_format.">>
+        ),
+        m(
+            counter,
+            [
+                {reason, atom_to_list(?CLIENT_ID_USERNAME_MISMATCH)}
+            ],
+            {?REGISTER_AUTH_ERROR, ?CLIENT_ID_USERNAME_MISMATCH},
+            ?REGISTER_AUTH_ERROR,
+            <<"The number of times the auth_on_register hook observed a client_id_username_mismatch.">>
         )
     ].
 
@@ -247,4 +265,6 @@ counter_val(Entry) ->
 
 met2idx({?REGISTER_AUTH_ERROR, ?INVALID_SIGNATURE}) -> 1;
 met2idx({?REGISTER_AUTH_ERROR, ?USERNAME_RID_MISMATCH}) -> 2;
-met2idx({?REGISTER_AUTH_ERROR, ?MISSING_RID}) -> 3.
+met2idx({?REGISTER_AUTH_ERROR, ?MISSING_RID}) -> 3;
+met2idx({?REGISTER_AUTH_ERROR, ?INVALID_CLIENT_ID_FORMAT}) -> 4;
+met2idx({?REGISTER_AUTH_ERROR, ?CLIENT_ID_USERNAME_MISMATCH}) -> 5.
