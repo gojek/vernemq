@@ -2,6 +2,8 @@
 -define(INVALID_SIGNATURE, invalid_signature).
 -define(USERNAME_RID_MISMATCH, username_rid_mismatch).
 -define(MISSING_RID, missing_rid).
+-define(INVALID_CLIENT_ID_FORMAT, invalid_client_id_format).
+-define(CLIENT_ID_USERNAME_MISMATCH, client_id_username_mismatch).
 
 -define(RATE_CONFIG_TBL, vmq_enhanced_auth_rate_config).
 -define(RATE_COUNTER_TBL, vmq_enhanced_auth_rate_counter).
