@@ -689,9 +689,7 @@ validate_client_id(Peer, SubscriberId, _UserName, CleanSession) ->
 
 is_backend_user(UserName) when is_binary(UserName) ->
     user_exists_in_table(vmq_enhanced_auth_acl_read_user, UserName) orelse
-        user_exists_in_table(vmq_enhanced_auth_acl_write_user, UserName);
-is_backend_user(_) ->
-    false.
+        user_exists_in_table(vmq_enhanced_auth_acl_write_user, UserName).
 
 %% ACL user rows are {{User, TopicWords}, Gen, Label}; any row for User means backend ACL user.
 user_exists_in_table(Tbl, User) when is_binary(User) ->
