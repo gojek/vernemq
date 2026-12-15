@@ -10,7 +10,8 @@
         clique,
         shackle,
         grpc,
-        gun
+        gun,
+        vmq_proto
     ]},
     {env, [
         {hostname, "127.0.0.1"},

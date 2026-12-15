@@ -1,8 +1,8 @@
 -module(vmq_events_sidecar_grpc_client).
 
 -include("../include/vmq_events_sidecar.hrl").
--include_lib("vmq_proto/include/event_request_pb.hrl").
--include_lib("vmq_proto/include/any_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/event_request_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/any_pb.hrl").
 
 -export([enabled/0, start/1, stop/0, send_event/2]).
 

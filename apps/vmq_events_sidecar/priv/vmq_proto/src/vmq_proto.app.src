@@ -1,0 +1,14 @@
+{application, vmq_proto, [
+    {description, "VerneMQ Proto Module"},
+    {vsn, git},
+    {registered, []},
+    {applications, [
+        kernel,
+        stdlib
+    ]},
+    {modules, []},
+
+    {maintainers, []},
+    {licenses, ["Apache 2.0"]},
+    {links, []}
+]}.
