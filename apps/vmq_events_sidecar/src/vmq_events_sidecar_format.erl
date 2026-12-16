@@ -20,6 +20,10 @@
 %% API
 -export([encode/1]).
 
+-ifdef(TEST).
+-export([map_registration_failure_reason/1]).
+-endif.
+
 -spec encode(event()) -> #'Any'{} | <<>>.
 encode(
     {on_register, Timestamp, {MP, ClientId, PPeer, Port, UserName, Props, SessionId}}
