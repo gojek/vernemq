@@ -28,7 +28,6 @@ ifeq ($(OVERLAY_VARS),)
 else
 	cat $(OVERLAY_VARS) >> vars.generated
 endif
-	cd apps/vmq_events_sidecar/priv/vmq_proto && ../../../../rebar3 protobuf compile
 	$(REBAR) $(PROFILE) release
 
 ##
