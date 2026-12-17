@@ -1,24 +1,28 @@
 -module(vmq_events_sidecar_format).
 -include("../include/vmq_events_sidecar.hrl").
 -include_lib("vernemq_dev/include/vernemq_dev.hrl").
--include_lib("vmq_proto/include/on_register_failed_pb.hrl").
--include_lib("vmq_proto/include/on_register_pb.hrl").
--include_lib("vmq_proto/include/on_publish_pb.hrl").
--include_lib("vmq_proto/include/on_subscribe_pb.hrl").
--include_lib("vmq_proto/include/on_unsubscribe_pb.hrl").
--include_lib("vmq_proto/include/on_deliver_pb.hrl").
--include_lib("vmq_proto/include/on_delivery_complete_pb.hrl").
--include_lib("vmq_proto/include/on_offline_message_pb.hrl").
--include_lib("vmq_proto/include/on_client_offline_pb.hrl").
--include_lib("vmq_proto/include/on_client_gone_pb.hrl").
--include_lib("vmq_proto/include/on_client_wakeup_pb.hrl").
--include_lib("vmq_proto/include/on_session_expired_pb.hrl").
--include_lib("vmq_proto/include/on_message_drop_pb.hrl").
--include_lib("vmq_proto/include/any_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_register_failed_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_register_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_publish_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_subscribe_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_unsubscribe_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_deliver_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_delivery_complete_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_offline_message_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_client_offline_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_client_gone_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_client_wakeup_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_session_expired_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/on_message_drop_pb.hrl").
+-include_lib("vmq_events_sidecar/priv/vmq_proto/include/any_pb.hrl").
 -include_lib("vmq_commons/include/vmq_types.hrl").
 
 %% API
 -export([encode/1]).
+
+-ifdef(TEST).
+-export([map_registration_failure_reason/1]).
+-endif.
 
 -spec encode(event()) -> #'Any'{} | <<>>.
 encode(
@@ -383,6 +387,10 @@ map_registration_failure_reason(username_rid_mismatch) ->
     'REASON_USERNAME_RID_MISMATCH';
 map_registration_failure_reason(missing_rid) ->
     'REASON_MISSING_RID';
+map_registration_failure_reason(invalid_client_id_format) ->
+    'REASON_INVALID_CLIENT_ID_FORMAT';
+map_registration_failure_reason(client_id_username_mismatch) ->
+    'REASON_CLIENT_ID_USERNAME_MISMATCH';
 %% last will authorization
 map_registration_failure_reason(not_allowed) ->
     'REASON_WILL_NOT_AUTHORIZED';

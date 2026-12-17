@@ -67,6 +67,7 @@ all() ->
      on_register_test,
      on_register_empty_properties_test,
      on_register_failed_test,
+     registration_failure_reason_mapping_test,
      on_publish_test,
      on_subscribe_test,
      on_unsubscribe_test,
@@ -319,6 +320,12 @@ on_register_failed_test(_) ->
                           [?PEER, {?MOUNTPOINT, ?ALLOWED_CLIENT_ID}, Self, true, invalid_credentials]),
     ok = exp_response(on_register_failed_ok),
     disable_hook(on_register_failed).
+
+registration_failure_reason_mapping_test(_) ->
+    'REASON_INVALID_CLIENT_ID_FORMAT' =
+        vmq_events_sidecar_format:map_registration_failure_reason(invalid_client_id_format),
+    'REASON_CLIENT_ID_USERNAME_MISMATCH' =
+        vmq_events_sidecar_format:map_registration_failure_reason(client_id_username_mismatch).
 
 %% Test gRPC path (transport = grpc)
 on_register_grpc_test(_) ->

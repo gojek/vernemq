@@ -75,6 +75,9 @@
 -define(SecretKey, application:get_env(vmq_enhanced_auth, secret_key, undefined)).
 -define(EnableAuthOnRegister, application:get_env(vmq_enhanced_auth, enable_jwt_auth, false)).
 -define(EnableAclHooks, application:get_env(vmq_enhanced_auth, enable_acl_hooks, false)).
+-define(EnableClientIdValidation,
+    application:get_env(vmq_enhanced_auth, enable_client_id_validation, true)
+).
 -define(RegView, application:get_env(vmq_server, default_reg_view, vmq_reg_trie)).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -216,11 +219,11 @@ auth_on_publish_m5(User, SubscriberId, QoS, Topic, Payload, IsRetain, Properties
     end.
 
 auth_on_register(
-    {_IpAddr, _Port} = _Peer,
-    {_MountPoint, _ClientId} = _SubscriberId,
+    {_IpAddr, _Port} = Peer,
+    {_MountPoint, _ClientId} = SubscriberId,
     UserName,
     Password,
-    _CleanSession,
+    CleanSession,
     _SessionId
 ) ->
     %% do whatever you like with the params, all that matters
@@ -234,18 +237,18 @@ auth_on_register(
     %% 4. return {error, invalid_credentials} -> CONNACK_CREDENTIALS is sent
     %% 5. return {error, Error} -> CONNACK_AUTH is sent
 
-    auth_on_register_jwt(UserName, Password).
+    auth_on_register_with_validation(Peer, SubscriberId, UserName, Password, CleanSession).
 
 auth_on_register_m5(
-    _Peer,
-    _SubscriberId,
+    Peer,
+    SubscriberId,
     UserName,
     Password,
-    _CleanStart,
+    CleanStart,
     _Properties,
     _SessionId
 ) ->
-    case auth_on_register_jwt(UserName, Password) of
+    case auth_on_register_with_validation(Peer, SubscriberId, UserName, Password, CleanStart) of
         {error, Reason} ->
             {error, #{
                 reason_code => reason_code(Reason),
@@ -255,18 +258,22 @@ auth_on_register_m5(
             Other
     end.
 
-auth_on_register_jwt(UserName, Token) ->
+auth_on_register_with_validation(Peer, SubscriberId, UserName, Password, CleanSession) ->
     case is_auth_on_register_disabled() of
         true ->
             next;
         false ->
-            case verify(Token, ?SecretKey) of
-                {ok, Claims} ->
-                    check_rid(Claims, UserName);
-                _ ->
-                    vmq_enhanced_auth_metrics:incr({?REGISTER_AUTH_ERROR, ?INVALID_SIGNATURE}),
-                    {error, ?INVALID_SIGNATURE}
-            end
+            maybe_validate_client_id(Peer, SubscriberId, UserName, CleanSession),
+            auth_on_register_jwt(UserName, Password)
+    end.
+
+auth_on_register_jwt(UserName, Password) ->
+    case verify(Password, ?SecretKey) of
+        {ok, Claims} ->
+            check_rid(Claims, UserName);
+        _ ->
+            vmq_enhanced_auth_metrics:incr({?REGISTER_AUTH_ERROR, ?INVALID_SIGNATURE}),
+            {error, ?INVALID_SIGNATURE}
     end.
 
 reason_code(?INVALID_SIGNATURE) -> ?BAD_USERNAME_OR_PASSWORD;
@@ -632,6 +639,88 @@ is_acl_auth_disabled() ->
         true -> true
     end.
 
+is_client_id_validation_enabled() ->
+    ?EnableClientIdValidation == true.
+
+maybe_validate_client_id(Peer, SubscriberId, UserName, CleanSession) ->
+    case is_client_id_validation_enabled() of
+        true ->
+            validate_client_id(Peer, SubscriberId, normalize_username(UserName), CleanSession);
+        false ->
+            ok
+    end.
+
+validate_client_id(Peer, {_MountPoint, ClientId} = SubscriberId, UserName, CleanSession) when
+    is_binary(ClientId), is_binary(UserName)
+->
+    case binary:split(ClientId, <<":">>, [global]) of
+        [_DeviceId, _OwnerType, CidUserName | _] ->
+            case CidUserName =:= UserName of
+                true ->
+                    ok;
+                false ->
+                    report_client_id_failure(
+                        Peer, SubscriberId, UserName, CleanSession, ?CLIENT_ID_USERNAME_MISMATCH
+                    )
+            end;
+        _ ->
+            case is_backend_user(UserName) of
+                true ->
+                    ok;
+                false ->
+                    report_client_id_failure(
+                        Peer, SubscriberId, UserName, CleanSession, ?INVALID_CLIENT_ID_FORMAT
+                    )
+            end
+    end;
+validate_client_id(Peer, SubscriberId, UserName, CleanSession) when is_binary(UserName) ->
+    case is_backend_user(UserName) of
+        true ->
+            ok;
+        false ->
+            report_client_id_failure(
+                Peer, SubscriberId, UserName, CleanSession, ?INVALID_CLIENT_ID_FORMAT
+            )
+    end;
+validate_client_id(Peer, SubscriberId, _UserName, CleanSession) ->
+    report_client_id_failure(
+        Peer, SubscriberId, undefined, CleanSession, ?INVALID_CLIENT_ID_FORMAT
+    ).
+
+is_backend_user(UserName) when is_binary(UserName) ->
+    user_exists_in_table(vmq_enhanced_auth_acl_read_user, UserName) orelse
+        user_exists_in_table(vmq_enhanced_auth_acl_write_user, UserName).
+
+%% ACL user rows are {{User, TopicWords}, Gen, Label}; any row for User means backend ACL user.
+user_exists_in_table(Tbl, User) when is_binary(User) ->
+    case ets:info(Tbl) of
+        undefined ->
+            false;
+        _ ->
+            case ets:match(Tbl, {{User, '_'}, '_', '_'}) of
+                [] -> false;
+                _ -> true
+            end
+    end.
+
+normalize_username(User) when is_binary(User) ->
+    User;
+normalize_username(User) when is_list(User) ->
+    list_to_binary(User);
+normalize_username(User) ->
+    User.
+
+report_client_id_failure(Peer, SubscriberId, UserName, CleanSession, Reason) ->
+    vmq_enhanced_auth_metrics:incr({?REGISTER_AUTH_ERROR, Reason}),
+    _ = vmq_plugin:all(on_register_failed, [
+        Peer,
+        SubscriberId,
+        UserName,
+        CleanSession,
+        Reason
+    ]),
+    ok.
+
 is_topic_invalid(vmq_reg_redis_trie, Topic) ->
     case vmq_topic:contains_wildcard(Topic) of
         true ->
@@ -680,11 +769,10 @@ verify(Password, SecretKey) ->
 check_rid(Claims, UserName) ->
     case maps:find(rid, Claims) of
         {ok, Value} ->
-            if
-                Value =:= UserName ->
-                    ok;
-                %else block
+            case normalize_username(Value) =:= normalize_username(UserName) of
                 true ->
+                    ok;
+                false ->
                     vmq_enhanced_auth_metrics:incr({?REGISTER_AUTH_ERROR, ?USERNAME_RID_MISMATCH}),
                     {error, ?USERNAME_RID_MISMATCH}
             end;

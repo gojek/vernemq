@@ -29,6 +29,7 @@ register_config() ->
             "vmq_enhanced_auth.acl_reload_interval",
             "vmq_enhanced_auth.enable_jwt_auth",
             "vmq_enhanced_auth.enable_acl_hooks",
+            "vmq_enhanced_auth.enable_client_id_validation",
             "vmq_enhanced_auth.secret_key"
         ],
     [
